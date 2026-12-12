@@ -1,0 +1,120 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { api } from "./api";
+import Header from "./components/Header";
+import { CreateNeuronModal } from "./components/Modals";
+import Sidebar from "./components/Sidebar";
+import Toasts, { type ToastMessage } from "./components/Toast";
+import BrainView from "./pages/BrainView";
+import Library from "./pages/Library";
+import NeuronDetail from "./pages/NeuronDetail";
+import Overview from "./pages/Overview";
+import SearchPage from "./pages/SearchPage";
+import SettingsPage from "./pages/Settings";
+import Welcome from "./pages/Welcome";
+import type { Page, Settings, Stats } from "./types";
+
+export default function App() {
+  const [settings, setSettings] = useState<Settings | null>(null);
+  const [bootError, setBootError] = useState("");
+  const [stats, setStats] = useState<Stats | null>(null);
+  const [page, setPage] = useState<Page>("overview");
+  const [neuronId, setNeuronId] = useState<number | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [version, setVersion] = useState(0); // incrementado após cada alteração de dados
+  const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const toastId = useRef(0);
+
+  const notify = useCallback((text: string, kind: "ok" | "error" = "ok") => {
+    const id = ++toastId.current;
+    setToasts((prev) => [...prev, { id, text, kind }]);
+    window.setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== id)), 3500);
+  }, []);
+
+  const changed = useCallback(() => setVersion((v) => v + 1), []);
+
+  useEffect(() => {
+    api.settings().then(setSettings).catch((err) => setBootError((err as Error).message));
+  }, []);
+
+  useEffect(() => {
+    if (!settings?.user_name) return;
+    api.stats().then(setStats).catch(() => undefined);
+  }, [settings?.user_name, version]);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setPage("search");
+      }
+      if (event.key === "Escape") setModalOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const go = (next: Page) => {
+    setPage(next);
+    window.scrollTo(0, 0);
+  };
+  const openNeuron = (id: number) => {
+    setNeuronId(id);
+    go("neuron");
+  };
+
+  if (bootError) {
+    return <main className="boot-screen"><img src="/assets/unbris-symbol.png" alt="" /><h1>Servidor local indisponível</h1><p>{bootError}</p><p>Inicie o back-end com <code>python run.py</code> na pasta backend.</p></main>;
+  }
+  if (!settings) return <main className="boot-screen"><img src="/assets/unbris-symbol.png" alt="" /><p>Carregando…</p></main>;
+  if (!settings.user_name) {
+    return <Welcome onContinue={async (name) => setSettings(await api.saveSettings({ user_name: name }))} />;
+  }
+
+  return (
+    <div className="app-shell">
+      <Sidebar page={page} setPage={go} open={menuOpen} setOpen={setMenuOpen} userName={settings.user_name} stats={stats} />
+      <main className="main-content">
+        <Header page={page} onMenu={() => setMenuOpen(true)} onCreate={() => setModalOpen(true)} userName={settings.user_name} />
+        <div className="content-scroll">
+          {/* Somente a página ativa é montada; as demais não consomem recursos. */}
+          {page === "overview" && <Overview stats={stats} version={version} setPage={go} openNeuron={openNeuron} onCreate={() => setModalOpen(true)} />}
+          {page === "library" && <Library version={version} openNeuron={openNeuron} onCreate={() => setModalOpen(true)} />}
+          {page === "graph" && <BrainView version={version} openNeuron={openNeuron} />}
+          {page === "search" && <SearchPage query={query} setQuery={setQuery} openNeuron={openNeuron} stats={stats} />}
+          {page === "settings" && (
+            <SettingsPage settings={settings} stats={stats} onSettings={setSettings} notify={notify} onImported={(count, firstId) => { changed(); if (count === 1) openNeuron(firstId); else go("library"); }} />
+          )}
+          {page === "neuron" && neuronId !== null && (
+            <NeuronDetail
+              key={neuronId}
+              neuronId={neuronId}
+              onBack={() => go("library")}
+              openNeuron={openNeuron}
+              onChanged={changed}
+              notify={notify}
+              onDeleted={(title) => {
+                notify(`Neurônio “${title}” excluído.`);
+                changed();
+                go("library");
+              }}
+            />
+          )}
+        </div>
+      </main>
+      {modalOpen && (
+        <CreateNeuronModal
+          onClose={() => setModalOpen(false)}
+          onCreated={(neuron) => {
+            setModalOpen(false);
+            notify(`Neurônio “${neuron.title}” criado.`);
+            changed();
+            openNeuron(neuron.id);
+          }}
+        />
+      )}
+      <Toasts items={toasts} />
+    </div>
+  );
+}
