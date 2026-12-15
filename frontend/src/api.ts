@@ -74,7 +74,7 @@ function triggerDownload(blob: Blob, filename: string) {
 
 export const api = {
   settings: () => request<Settings>("/api/settings"),
-  saveSettings: (changes: Partial<Pick<Settings, "user_name" | "milestones">>) =>
+  saveSettings: (changes: Partial<Pick<Settings, "user_name" | "milestones" | "interface">>) =>
     request<Settings>("/api/settings", { method: "PUT", body: json(changes) }),
   saveMilestones: (milestones: Milestones) => request<Settings>("/api/settings", { method: "PUT", body: json({ milestones }) }),
   stats: () => request<Stats>("/api/stats"),

@@ -1,4 +1,4 @@
-# U.N.B.R.I.S. — v0.1.1
+# U.N.B.R.I.S. — v0.1.2
 
 **Unlimited Neural Brain Repository & Information System**
 
@@ -13,13 +13,13 @@ ele funciona **100% no seu computador**, sem internet, sem serviços em nuvem e 
 1. [Proposta e objetivos](#proposta-e-objetivos)
 2. [Conceitos](#conceitos)
 3. [Funcionalidades](#funcionalidades)
-4. [Novidades da v0.1.1](#novidades-da-v011)
+4. [Novidades e correções da v0.1.2](#novidades-e-correções-da-v012)
 5. [O que você precisa](#o-que-você-precisa)
 6. [Instalação passo a passo — Windows](#instalação-passo-a-passo--windows)
 7. [Instalação passo a passo — Linux e macOS](#instalação-passo-a-passo--linux-e-macos)
 8. [Como usar](#como-usar)
 9. [Seus dados e cópias de segurança](#seus-dados-e-cópias-de-segurança)
-10. [Atualizando a partir da v0.1](#atualizando-a-partir-da-v01)
+10. [Atualizando a partir de versões anteriores](#atualizando-a-partir-de-versões-anteriores)
 11. [Problemas comuns](#problemas-comuns)
 12. [Para desenvolvedores](#para-desenvolvedores)
 13. [Privacidade e segurança](#privacidade-e-segurança)
@@ -72,6 +72,8 @@ ele funciona **100% no seu computador**, sem internet, sem serviços em nuvem e 
   - importação de arquivos `.json`, `.md`, `.txt` e `.unbris`. Antes de gravar, você digita o título de cada
     Neurônio; o título encontrado no arquivo aparece só como referência.
 - **Visão geral:** estatísticas reais, evolução da estrutura nos últimos dias, atalhos e Neurônios recentes.
+- **Interface personalizável e acessível:** modo claro, três tamanhos de interface (100%, 115% e 130%) e um modo de
+  acessibilidade que eleva o contraste de todos os textos para no mínimo 7:1, nos temas claro e escuro.
 - **Funcionamento offline:** a interface é servida pelo próprio programa e as fontes vêm junto com o projeto.
 
 ### Desempenho
@@ -80,18 +82,31 @@ ele funciona **100% no seu computador**, sem internet, sem serviços em nuvem e 
 - As buscas esperam você parar de digitar e cancelam a consulta anterior.
 - Listas e resultados são carregados aos poucos ("Carregar mais").
 - A animação da Interface cerebral é leve (cerca de 30 quadros por segundo). Ela é pausada automaticamente quando
-  há mais de 400 Neurônios ou quando o computador não consegue acompanhá-la, e respeita a opção "reduzir movimento"
-  do sistema operacional.
+  há mais de 400 Neurônios ou quando o computador não consegue acompanhá-la. Se o sistema operacional pedir
+  "reduzir movimento", os sinais de luz continuam, mais discretos, e só a flutuação dos Neurônios é suspensa.
 
-## Novidades da v0.1.1
+## Novidades e correções da v0.1.2
 
-- Animação de Sinapses na Interface cerebral e na tela de boas-vindas.
-- Aviso imediato de título repetido, com a opção de adicionar o conteúdo ao Neurônio existente.
-- Cor personalizada para cada Neurônio.
-- Página **Histórico** e painel de evolução na Visão geral.
-- **Notificações** de marcos configuráveis.
-- Senha de exportação e arquivos **protegidos por criptografia** (`.unbris`).
-- Novas abas nas Configurações: **Segurança** e **Notificações**.
+### Novidades
+
+- Nova aba **Configurações → Interface**, com **modo claro**, **tamanho da interface** (Padrão, Grande e Muito
+  grande) e **modo de acessibilidade** (alto contraste de textos). As escolhas são aplicadas na hora e ficam salvas.
+- Logo com **fundo transparente**, integrada aos temas claro e escuro, e a logo do UNBRIS como **ícone da aba** do
+  navegador.
+- Interface revisada para notebooks, tablets e celulares.
+
+### Erros resolvidos nesta versão
+
+- **Animação ausente no Windows:** com "Efeitos de animação" desativado no Windows, a animação das Sinapses
+  desaparecia por completo. Agora os sinais de luz continuam, de forma mais discreta.
+- **Logo com fundo sólido** e **ícone da aba genérico** (que não era a logo do UNBRIS).
+
+### Correções previstas para a próxima versão
+
+Desempenho do grafo com muitos Neurônios, importação em lote mais rápida, proteção contra tentativas repetidas de
+senha, atualização de título e cor numa única operação, testes automatizados da interface e validação da correção da
+animação em Windows real. Detalhes no arquivo [`CHANGELOG.md`](CHANGELOG.md), que traz o histórico completo de
+versões.
 
 ---
 
@@ -250,6 +265,18 @@ Abra um Neurônio pela **Biblioteca**, pela busca ou pela Interface cerebral. Na
 3. Quando um marco for alcançado, aparece um aviso e um ponto laranja no **sino**. Clique no sino para ver os
    alertas e marcá-los como lidos.
 
+### Personalizar a interface
+
+Em **Configurações → Interface**:
+
+- **Modo claro:** ative a chave para usar fundos claros; desative para voltar ao tema escuro.
+- **Tamanho da interface:** escolha Padrão (100%), Grande (115%) ou Muito grande (130%). Texto e elementos
+  aumentam juntos. Em telas estreitas, o tamanho é limitado automaticamente para que nada fique cortado; um aviso
+  informa quando isso acontece.
+- **Modo de acessibilidade:** aumenta o contraste de todos os textos (no mínimo 7:1), em qualquer tema.
+
+As escolhas valem na hora e ficam salvas em `config/settings.json`.
+
 ### Proteger exportações com senha
 
 1. Vá em **Configurações → Segurança** e cadastre uma **senha de exportação**. Ela precisa ter:
@@ -277,7 +304,7 @@ Abra um Neurônio pela **Biblioteca**, pela busca ou pela Interface cerebral. Na
 | O quê | Onde fica |
 |---|---|
 | Banco de conhecimento (Neurônios, Sub-dados, Sinapses, histórico, notificações) | `data/unbris.duckdb` |
-| Preferências (nome, marcos, verificador da senha de exportação) | `config/settings.json` |
+| Preferências (nome, marcos, interface, verificador da senha de exportação) | `config/settings.json` |
 
 O caminho completo do banco aparece em **Configurações → Geral → Local dos dados**.
 
@@ -286,13 +313,21 @@ lugar (pendrive, HD externo etc.). Você também pode usar a exportação em JSO
 
 ---
 
-## Atualizando a partir da v0.1
+## Atualizando a partir de versões anteriores
 
-1. **Faça uma cópia de segurança** das pastas `data` e `config` da versão antiga.
-2. Copie essas duas pastas para dentro da pasta da v0.1.1, substituindo as pastas vazias.
-3. Instale as dependências da nova versão (passo 3 da instalação). A v0.1.1 adiciona a biblioteca `cryptography`.
-4. Inicie o UNBRIS. Na primeira abertura, o banco é **atualizado automaticamente**: nada é apagado, e o histórico
-   dos Neurônios e Sinapses que já existiam é reconstruído a partir das datas de criação.
+### Da v0.1.1 para a v0.1.2
+
+1. **Faça uma cópia de segurança** das pastas `data` e `config` da versão anterior.
+2. Copie essas duas pastas para dentro da pasta da v0.1.2, substituindo as pastas vazias.
+3. Não há dependências novas. Se você reaproveitar a pasta `backend/.venv` da v0.1.1, nada precisa ser instalado;
+   em uma pasta nova, faça o passo 3 da instalação normalmente.
+4. Inicie o UNBRIS. As preferências de interface começam no padrão (tema escuro, 100%, sem alto contraste).
+
+### Da v0.1 para a v0.1.2
+
+Siga os passos acima e instale as dependências (passo 3 da instalação): desde a v0.1.1 o UNBRIS usa também a
+biblioteca `cryptography`. Na primeira abertura, o banco é **atualizado automaticamente**: nada é apagado, e o
+histórico dos Neurônios e Sinapses que já existiam é reconstruído a partir das datas de criação.
 
 ---
 
@@ -308,6 +343,8 @@ lugar (pendrive, HD externo etc.). Você também pode usar a exportação em JSO
 | "Servidor local indisponível" na tela | A janela do PowerShell/Terminal foi fechada. Inicie o UNBRIS novamente (passo 4). |
 | Esqueci a senha de exportação | Arquivos já protegidos não podem ser abertos sem ela. Em **Configurações → Segurança** é possível cadastrar outra senha, mas isso exige a senha atual. Se não a lembrar, apague a chave `export_password` do arquivo `config/settings.json` (com o UNBRIS fechado) e cadastre uma nova. |
 | A animação parou e a legenda diz "Animação pausada" | Isso é proposital: há muitos Neurônios ou o computador estava lento, e a animação foi pausada para não travar o sistema. |
+| A legenda diz "Movimento reduzido (preferência do sistema)" | O sistema operacional pede menos movimento (no Windows: Configurações → Acessibilidade → Efeitos visuais → "Efeitos de animação" desativado). Os sinais de luz continuam; só a flutuação dos Neurônios fica parada. |
+| O ícone da aba não mudou após atualizar | O navegador guarda ícones em cache. Feche e abra a aba novamente ou limpe o cache do navegador. |
 
 ---
 
@@ -325,6 +362,7 @@ lugar (pendrive, HD externo etc.). Você também pode usar a exportação em JSO
 ├── frontend/         # Interface React 19 + TypeScript + Vite + Tailwind CSS v4
 │   ├── src/          # App, componentes e páginas
 │   └── dist/         # interface compilada, servida pelo back-end
+├── CHANGELOG.md      # histórico de versões, erros resolvidos e correções previstas
 ├── IMG/              # imagens de referência e paleta de cores oficial
 ├── config/           # settings.json (preferências locais), criado no primeiro uso
 └── data/             # unbris.duckdb (banco local), criado no primeiro uso

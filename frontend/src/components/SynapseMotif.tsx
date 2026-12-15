@@ -37,7 +37,7 @@ export default function SynapseMotif({ size = 120, className = "" }: { size?: nu
         return (
           <g key={i}>
             <path d={path} stroke="url(#synapse-line)" strokeWidth="1.2" fill="none" />
-            <circle r="2" className="synapse-signal" style={{ offsetPath: `path("${path}")`, animationDelay: `${(i * 0.53) % 2.6}s`, animationDuration: `${2.2 + (i % 3) * 0.5}s` }} />
+            <circle r="2" className="synapse-signal motion-keep" style={{ offsetPath: `path("${path}")`, animationDelay: `${(i * 0.53) % 2.6}s`, animationDuration: `${2.2 + (i % 3) * 0.5}s` }} />
           </g>
         );
       })}

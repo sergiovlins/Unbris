@@ -145,7 +145,7 @@ class ApiTests(unittest.TestCase):
 
     def test_settings_json(self):
         status, s = self.request("GET", "/api/settings")
-        self.assertEqual(s, {"user_name": "", "milestones": {"neurons": [], "connections": []}, "export_password_set": False})
+        self.assertEqual(s, {"user_name": "", "milestones": {"neurons": [], "connections": []}, "interface": {"theme": "dark", "scale": 100, "high_contrast": False}, "export_password_set": False})
         status, s = self.request("PUT", "/api/settings", {"user_name": "  Ana   Souza "})
         self.assertEqual(s["user_name"], "Ana Souza")
         stored = json.loads((self.settings_dir / "settings.json").read_text(encoding="utf-8"))

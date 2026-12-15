@@ -12,7 +12,8 @@ import Overview from "./pages/Overview";
 import SearchPage from "./pages/SearchPage";
 import SettingsPage, { type SettingsTab } from "./pages/Settings";
 import Welcome from "./pages/Welcome";
-import type { NotificationList, Page, Settings, Stats } from "./types";
+import { applyInterface } from "./interface";
+import type { InterfacePrefs, NotificationList, Page, Settings, Stats } from "./types";
 
 export default function App() {
   const [settings, setSettings] = useState<Settings | null>(null);
@@ -40,8 +41,27 @@ export default function App() {
   const changed = useCallback(() => setVersion((v) => v + 1), []);
 
   useEffect(() => {
-    api.settings().then(setSettings).catch((err) => setBootError((err as Error).message));
+    api
+      .settings()
+      .then((loaded) => {
+        applyInterface(loaded.interface);
+        setSettings(loaded);
+      })
+      .catch((err) => setBootError((err as Error).message));
   }, []);
+
+  // Aplica na hora e salva no settings.json; em caso de erro, volta ao estado anterior.
+  const changeInterface = (prefs: InterfacePrefs) => {
+    if (!settings) return;
+    const previous = settings.interface;
+    applyInterface(prefs);
+    setSettings({ ...settings, interface: prefs });
+    api.saveSettings({ interface: prefs }).catch((err) => {
+      applyInterface(previous);
+      setSettings((current) => (current ? { ...current, interface: previous } : current));
+      notify((err as Error).message || "Não foi possível salvar as preferências de interface.", "error");
+    });
+  };
 
   useEffect(() => {
     if (!settings?.user_name) return;
@@ -118,7 +138,7 @@ export default function App() {
           {/* Somente a página ativa é montada; as demais não consomem recursos. */}
           {page === "overview" && <Overview stats={stats} version={version} setPage={go} openNeuron={openNeuron} onCreate={() => setModalOpen(true)} />}
           {page === "library" && <Library version={version} openNeuron={openNeuron} onCreate={() => setModalOpen(true)} />}
-          {page === "graph" && <BrainView version={version} openNeuron={openNeuron} />}
+          {page === "graph" && <BrainView version={version} openNeuron={openNeuron} appearance={`${settings.interface.theme}:${settings.interface.high_contrast}`} />}
           {page === "search" && <SearchPage query={query} setQuery={setQuery} openNeuron={openNeuron} stats={stats} />}
           {page === "history" && <History version={version} />}
           {page === "settings" && (
@@ -130,6 +150,7 @@ export default function App() {
               onSettings={setSettings}
               notify={notify}
               onMilestonesSaved={changed}
+              onInterface={changeInterface}
               onImported={(count, firstId) => { changed(); if (count === 1) openNeuron(firstId); else go("library"); }}
             />
           )}

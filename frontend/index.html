@@ -2,9 +2,27 @@
 <html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/png" href="/favicon.png" />
+    <!-- Logo do UNBRIS com fundo transparente -->
+    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="96x96" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>U.N.B.R.I.S.</title>
+    <script>
+      /* Aplica tema, escala e contraste salvos antes do primeiro desenho (evita "piscar" o tema). */
+      try {
+        var p = JSON.parse(localStorage.getItem("unbris.interface") || "null");
+        if (p) {
+          document.documentElement.dataset.theme = p.theme === "light" ? "light" : "dark";
+          if (p.high_contrast) document.documentElement.classList.add("hc");
+          if (p.scale) {
+            var w = window.innerWidth, floor = w > 760 ? 660 : 336;
+            document.documentElement.style.setProperty("--ui-zoom", Math.max(1, Math.min(p.scale / 100, w / floor)).toFixed(3));
+          }
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

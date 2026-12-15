@@ -4,10 +4,11 @@ import ExportControls from "../components/ExportControls";
 import Icon from "../components/Icon";
 import { Modal } from "../components/Modals";
 import { formatBytes, plural } from "../format";
-import type { ImportItemPayload, ImportPreview, Milestones, Settings as SettingsType, Stats } from "../types";
+import { effectiveZoom } from "../interface";
+import type { ImportItemPayload, ImportPreview, InterfacePrefs, Milestones, Settings as SettingsType, Stats } from "../types";
 import { useDebounced } from "../useDebounced";
 
-export type SettingsTab = "general" | "security" | "notifications" | "portability";
+export type SettingsTab = "general" | "interface" | "security" | "notifications" | "portability";
 
 interface Props {
   settings: SettingsType;
@@ -17,11 +18,13 @@ interface Props {
   onSettings: (settings: SettingsType) => void;
   onImported: (count: number, firstId: number) => void;
   onMilestonesSaved: () => void;
+  onInterface: (prefs: InterfacePrefs) => void;
   notify: (text: string, kind?: "ok" | "error") => void;
 }
 
 const TABS: [SettingsTab, string][] = [
   ["general", "Geral"],
+  ["interface", "Interface"],
   ["security", "Segurança"],
   ["notifications", "Notificações"],
   ["portability", "Importar e exportar"],
@@ -39,6 +42,7 @@ export default function Settings(props: Props) {
         ))}
       </div>
       {tab === "general" && <General {...props} />}
+      {tab === "interface" && <InterfaceTab {...props} />}
       {tab === "security" && <Security {...props} />}
       {tab === "notifications" && <NotificationsTab {...props} />}
       {tab === "portability" && <Portability {...props} />}
@@ -78,6 +82,63 @@ function General({ settings, stats, onSettings, notify }: Props) {
       </div>
       <button className="primary-button save-button" type="submit" disabled={!changed || busy}>Salvar alterações</button>
     </form>
+  );
+}
+
+/* ------------------------------------------------------------------ Interface */
+
+const SCALES: { value: InterfacePrefs["scale"]; label: string }[] = [
+  { value: 100, label: "Padrão" },
+  { value: 115, label: "Grande" },
+  { value: 130, label: "Muito grande" },
+];
+
+/** Chave seletora do protótipo (.switch), com semântica de acessibilidade (role="switch"). */
+function Switch({ on, onToggle, label }: { on: boolean; onToggle: () => void; label: string }) {
+  return (
+    <button type="button" role="switch" aria-checked={on} aria-label={label} className={`switch ${on ? "on" : ""}`} onClick={onToggle}>
+      <i />
+    </button>
+  );
+}
+
+/** Aba Interface — tema, tamanho da interface e modo de acessibilidade. Alterações valem na hora. */
+function InterfaceTab({ settings, onInterface }: Props) {
+  const prefs = settings.interface;
+  const set = (changes: Partial<InterfacePrefs>) => onInterface({ ...prefs, ...changes });
+  return (
+    <div className="settings-content panel">
+      <span>INTERFACE</span><h2>Aparência e acessibilidade</h2>
+      <p>Ajuste o tema, o tamanho e o contraste da interface. As alterações são aplicadas imediatamente e salvas neste dispositivo.</p>
+      <div className="setting-row">
+        <div><strong id="pref-theme">Modo claro</strong><small>Interface com fundos claros, mantendo a identidade visual do UNBRIS.</small></div>
+        <Switch on={prefs.theme === "light"} onToggle={() => set({ theme: prefs.theme === "light" ? "dark" : "light" })} label="Modo claro" />
+      </div>
+      <div className="setting-row stacked">
+        <div><strong id="pref-scale">Tamanho da interface</strong><small>Aumenta o texto e todos os elementos da tela, complementando a adaptação a diferentes telas.</small></div>
+        <div className="scale-switch" role="radiogroup" aria-labelledby="pref-scale">
+          {SCALES.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              role="radio"
+              aria-checked={prefs.scale === option.value}
+              className={prefs.scale === option.value ? "on" : ""}
+              onClick={() => set({ scale: option.value })}
+            >
+              <i aria-hidden="true" />{option.label} <small>{option.value}%</small>
+            </button>
+          ))}
+        </div>
+        {effectiveZoom(prefs.scale) < prefs.scale / 100 - 0.001 && (
+          <small className="scale-note">Nesta largura de tela o tamanho foi limitado a {Math.round(effectiveZoom(prefs.scale) * 100)}% para manter todo o conteúdo visível.</small>
+        )}
+      </div>
+      <div className="setting-row">
+        <div><strong id="pref-contrast">Modo de acessibilidade</strong><small>Aumenta o contraste das cores de texto (mínimo de 7:1) nos temas claro e escuro.</small></div>
+        <Switch on={prefs.high_contrast} onToggle={() => set({ high_contrast: !prefs.high_contrast })} label="Modo de acessibilidade" />
+      </div>
+    </div>
   );
 }
 

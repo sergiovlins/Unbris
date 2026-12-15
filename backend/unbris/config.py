@@ -20,7 +20,11 @@ DEFAULT_SETTINGS: dict = {
     # Limites dos marcos de notificação. Vazios por padrão: as quantidades
     # definitivas dependem do responsável pelo projeto e são configuradas pelo usuário.
     "milestones": {"neurons": [], "connections": []},
+    # Preferências da aba Interface (tema, escala e modo de acessibilidade).
+    "interface": {"theme": "dark", "scale": 100, "high_contrast": False},
 }
+INTERFACE_THEMES = ("dark", "light")
+INTERFACE_SCALES = (100, 115, 130)
 MILESTONE_METRICS = ("neurons", "connections")
 MAX_MILESTONES_PER_METRIC = 20
 MAX_MILESTONE_VALUE = 10_000_000
@@ -30,6 +34,26 @@ _MAX_NAME_LENGTH = 80
 
 class SettingsError(ValueError):
     pass
+
+
+def _clean_interface(value) -> dict:
+    """Valida as preferências de interface; campos ausentes mantêm o padrão."""
+    if not isinstance(value, dict) or set(value) - set(DEFAULT_SETTINGS["interface"]):
+        raise SettingsError("Formato de preferências de interface inválido.")
+    cleaned = dict(DEFAULT_SETTINGS["interface"])
+    if "theme" in value:
+        if value["theme"] not in INTERFACE_THEMES:
+            raise SettingsError("Tema inválido.")
+        cleaned["theme"] = value["theme"]
+    if "scale" in value:
+        if isinstance(value["scale"], bool) or value["scale"] not in INTERFACE_SCALES:
+            raise SettingsError("Tamanho da interface inválido.")
+        cleaned["scale"] = value["scale"]
+    if "high_contrast" in value:
+        if not isinstance(value["high_contrast"], bool):
+            raise SettingsError("Modo de acessibilidade inválido.")
+        cleaned["high_contrast"] = value["high_contrast"]
+    return cleaned
 
 
 def _clean_milestones(value) -> dict:
@@ -73,6 +97,7 @@ class SettingsStore:
         return {
             "user_name": settings["user_name"],
             "milestones": settings["milestones"],
+            "interface": settings["interface"],
             "export_password_set": settings["export_password"] is not None,
         }
 
@@ -91,6 +116,10 @@ class SettingsStore:
             settings["user_name"] = stored["user_name"]
         try:
             settings["milestones"] = _clean_milestones(stored.get("milestones", settings["milestones"]))
+        except SettingsError:
+            pass
+        try:
+            settings["interface"] = _clean_interface(stored.get("interface", settings["interface"]))
         except SettingsError:
             pass
         if isinstance(stored.get("export_password"), dict):
@@ -119,6 +148,8 @@ class SettingsStore:
             changes = {**changes, "user_name": name}
         if "milestones" in changes:
             changes = {**changes, "milestones": _clean_milestones(changes["milestones"])}
+        if "interface" in changes:
+            changes = {**changes, "interface": _clean_interface(changes["interface"])}
         with self._lock:
             settings = self._read()
             settings.update(changes)

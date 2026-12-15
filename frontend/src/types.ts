@@ -5,9 +5,16 @@ export interface Milestones {
   connections: number[];
 }
 
+export interface InterfacePrefs {
+  theme: "dark" | "light";
+  scale: 100 | 115 | 130;
+  high_contrast: boolean;
+}
+
 export interface Settings {
   user_name: string;
   milestones: Milestones;
+  interface: InterfacePrefs;
   export_password_set: boolean;
 }
 

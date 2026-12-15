@@ -27,7 +27,7 @@ export default function Welcome({ onContinue }: { onContinue: (name: string) => 
       <div className="welcome-glow glow-two" />
       <div className="welcome-network" aria-hidden="true">
         <span className="network-node n1" /><span className="network-node n2" /><span className="network-node n3" /><span className="network-node n4" /><span className="network-node n5" />
-        <i className="network-line l1" /><i className="network-line l2" /><i className="network-line l3" /><i className="network-line l4" />
+        <i className="network-line motion-keep l1" /><i className="network-line motion-keep l2" /><i className="network-line motion-keep l3" /><i className="network-line motion-keep l4" />
       </div>
       {/* Sinapses animadas também na identidade da tela de boas-vindas */}
       <SynapseMotif size={260} className="welcome-motif motif-left" />

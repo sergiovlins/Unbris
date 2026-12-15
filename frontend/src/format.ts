@@ -1,3 +1,5 @@
+import { currentTheme } from "./interface";
+
 const months = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 
 export function formatDate(iso: string) {
@@ -60,12 +62,25 @@ export function shade(hex: string, amount: number) {
 
 /**
  * Cor de exibição de um Neurônio: a cor escolhida pelo usuário ou a cor padrão da identidade.
- * Cores escuras demais para o fundo preto são clareadas até manter contraste legível (≥ 4,5:1).
+ * Ajustada ao tema ativo para manter nós e Sinapses legíveis:
+ * - tema escuro: cores escuras demais são clareadas até contraste ≥ 4,5:1 (comportamento original);
+ * - tema claro: cores claras demais são escurecidas (rumo a um marrom quente, preservando o tom âmbar)
+ *   até ≥ 2:1 — o nó também tem borda mais escura que o delimita; no modo de acessibilidade, ≥ 3:1
+ *   (contraste mínimo de elementos gráficos).
  */
 export function neuronColor(id: number, color: string | null | undefined) {
   let hex = color && /^#[0-9a-f]{6}$/i.test(color) ? color.toLowerCase() : accentFor(id);
-  const background = luminance(hexToRgb("#0b0d10"));
-  for (let i = 0; i < 10 && (luminance(hexToRgb(hex)) + 0.05) / (background + 0.05) < 4.5; i++) hex = shade(hex, 0.18);
+  const { light, highContrast } = currentTheme();
+  const background = luminance(hexToRgb(light ? "#fbfaf8" : "#0b0d10"));
+  const target = light ? (highContrast ? 3 : 2) : 4.5;
+  const ratio = (h: string) => {
+    const l = luminance(hexToRgb(h));
+    return (Math.max(l, background) + 0.05) / (Math.min(l, background) + 0.05);
+  };
+  const warmDark = hexToRgb("#7a2e00");
+  for (let i = 0; i < 16 && ratio(hex) < target; i++) {
+    hex = light ? toHex(hexToRgb(hex).map((v, k) => v + (warmDark[k] - v) * 0.12)) : shade(hex, 0.18);
+  }
   return hex;
 }
 

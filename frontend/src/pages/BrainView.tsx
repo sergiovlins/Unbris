@@ -99,7 +99,7 @@ function computeLayout(data: GraphData): Record<number, Point> {
 
 const sizeClass = (degree: number) => (degree >= 5 ? "large" : degree >= 2 ? "medium" : "small");
 
-export default function BrainView({ version, openNeuron }: { version: number; openNeuron: (id: number) => void }) {
+export default function BrainView({ version, openNeuron, appearance = "" }: { version: number; openNeuron: (id: number) => void; appearance?: string }) {
   const [graph, setGraph] = useState<GraphData | null>(null);
   const [error, setError] = useState("");
   const [positions, setPositions] = useState<Record<number, Point>>({});
@@ -160,10 +160,21 @@ export default function BrainView({ version, openNeuron }: { version: number; op
     return set;
   }, [graph, selectedId]);
 
+  // "Reduzir movimento" do sistema (ex.: Windows › Efeitos de animação desativado) não remove
+  // mais a animação; mantém os sinais nas Sinapses (movimento discreto) e suspende só a flutuação.
+  const [systemReduced, setSystemReduced] = useState(prefersReducedMotion);
+  useEffect(() => {
+    const query = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    if (!query) return;
+    const onChange = () => setSystemReduced(query.matches);
+    query.addEventListener("change", onChange);
+    return () => query.removeEventListener("change", onChange);
+  }, []);
+
   // Laço de animação — flutuação dos Neurônios + sinais percorrendo as Sinapses.
   // Atualiza o DOM diretamente (sem re-renderizar o React a cada quadro).
   useEffect(() => {
-    if (!graph || graph.nodes.length === 0 || graph.nodes.length > ANIMATION_LIMIT || prefersReducedMotion()) return;
+    if (!graph || graph.nodes.length === 0 || graph.nodes.length > ANIMATION_LIMIT) return;
     const colors = new Map(graph.nodes.map((n) => [n.id, neuronColor(n.id, n.color)]));
     const edges = graph.edges;
     const pulses: Pulse[] = [];
@@ -181,7 +192,7 @@ export default function BrainView({ version, openNeuron }: { version: number; op
     for (let i = 0; i < count; i++) pulses.push(spawn(performance.now(), i));
     let frame = 0;
     let lastPaint = 0;
-    let level = 0;
+    let level = systemReduced ? 1 : 0; // 1 = só sinais
     let samples = 0;
     let slowTotal = 0;
     const resetGeometry = () => {
@@ -275,25 +286,42 @@ export default function BrainView({ version, openNeuron }: { version: number; op
       });
     };
     frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [graph]);
+    return () => {
+      cancelAnimationFrame(frame);
+      resetGeometry();
+    };
+  }, [graph, systemReduced, appearance]);
 
   useEffect(() => setMotionReduced(0), [graph]);
 
   const matchIds = useMemo(() => (matches ? new Set(matches.map((m) => m.id)) : null), [matches]);
 
+  /**
+   * Com a interface ampliada (CSS zoom), coordenadas do ponteiro estão em pixels de tela,
+   * enquanto o deslocamento do palco é aplicado em pixels CSS locais. Esta razão converte entre eles.
+   */
+  function screenRatio() {
+    const canvas = canvasRef.current;
+    if (!canvas || !canvas.offsetWidth) return 1;
+    const ratio = canvas.getBoundingClientRect().width / canvas.offsetWidth;
+    return ratio > 0 ? ratio : 1;
+  }
+
   function focusNode(id: number) {
     setSelectedId(id);
     const p = positions[id];
-    const rect = canvasRef.current?.getBoundingClientRect();
-    if (!p || !rect) return;
-    setView((v) => ({ k: v.k, x: rect.width / 2 - (p.x / 100) * rect.width * v.k, y: rect.height / 2 - (p.y / 100) * rect.height * v.k }));
+    const canvas = canvasRef.current;
+    if (!p || !canvas) return;
+    const width = canvas.offsetWidth;
+    const height = canvas.offsetHeight;
+    setView((v) => ({ k: v.k, x: width / 2 - (p.x / 100) * width * v.k, y: height / 2 - (p.y / 100) * height * v.k }));
   }
 
   function onWheel(event: WheelEvent<HTMLDivElement>) {
     const rect = canvasRef.current!.getBoundingClientRect();
-    const cx = event.clientX - rect.left;
-    const cy = event.clientY - rect.top;
+    const ratio = screenRatio();
+    const cx = (event.clientX - rect.left) / ratio;
+    const cy = (event.clientY - rect.top) / ratio;
     setView((v) => {
       const k = Math.min(4, Math.max(0.4, v.k * (event.deltaY < 0 ? 1.12 : 1 / 1.12)));
       return { k, x: cx - ((cx - v.x) / v.k) * k, y: cy - ((cy - v.y) / v.k) * k };
@@ -317,7 +345,8 @@ export default function BrainView({ version, openNeuron }: { version: number; op
     if (Math.abs(dx) + Math.abs(dy) > 3) d.moved = true;
     if (!d.moved) return;
     if (d.kind === "pan") {
-      setView((v) => ({ ...v, x: d.origin.x + dx, y: d.origin.y + dy }));
+      const ratio = screenRatio();
+      setView((v) => ({ ...v, x: d.origin.x + dx / ratio, y: d.origin.y + dy / ratio }));
     } else if (d.id !== undefined) {
       const rect = canvasRef.current!.getBoundingClientRect();
       const id = d.id;
@@ -446,9 +475,15 @@ export default function BrainView({ version, openNeuron }: { version: number; op
           <span><i className="node-dot" />Neurônio</span>
           <span><i className="selected-dot" />Selecionado</span>
           <span><i className="match-dot" />Resultado da busca</span>
-          {(motionReduced > 0 || graph.nodes.length > ANIMATION_LIMIT) && (
-            <span className="motion-note" title="A animação é reduzida automaticamente para não travar a aplicação.">
-              {graph.nodes.length > ANIMATION_LIMIT ? "Animação pausada (muitos Neurônios)" : motionReduced === 1 ? "Animação reduzida" : "Animação pausada (desempenho)"}
+          {(motionReduced > 0 || systemReduced || graph.nodes.length > ANIMATION_LIMIT) && (
+            <span className="motion-note" title="A animação é ajustada automaticamente para não travar a aplicação e para respeitar a preferência de movimento do sistema.">
+              {graph.nodes.length > ANIMATION_LIMIT
+                ? "Animação pausada (muitos Neurônios)"
+                : motionReduced >= 2
+                  ? "Animação pausada (desempenho)"
+                  : motionReduced === 1 || !systemReduced
+                    ? "Animação reduzida"
+                    : "Movimento reduzido (preferência do sistema)"}
             </span>
           )}
         </div>
