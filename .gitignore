@@ -1,0 +1,10 @@
+# Dependências e artefatos locais
+backend/.venv/
+**/__pycache__/
+frontend/node_modules/
+
+# Dados do usuário (nunca versionar): banco DuckDB e preferências locais
+data/*
+!data/.gitkeep
+config/*
+!config/.gitkeep
